@@ -1,13 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:curved_navigation_bar/curved_navigation_bar.dart';
 import 'package:gguexpo/home_page.dart';
+import 'package:gguexpo/services/firebase_options.dart';
 import 'package:gguexpo/tabs/gallery_page.dart';
 import 'package:gguexpo/tabs/courses_page.dart';
 import 'package:gguexpo/tabs/contactus_page.dart';
 import 'package:gguexpo/tabs/dashboard_page.dart';
 import 'package:gguexpo/splash_screen.dart';
+import 'package:firebase_core/firebase_core.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Initialize Firebase
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
   runApp(const MyApp());
 }
 
@@ -242,40 +249,43 @@ class _MainPageState extends State<MainPage> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      extendBody: true,
-      // OPTIMIZED: Wrap in RepaintBoundary for better performance
-      bottomNavigationBar: RepaintBoundary(
-        child: Container(
-          decoration: BoxDecoration(
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.1),
-                spreadRadius: 0,
-                blurRadius: 10,
-                offset: const Offset(0, -2),
-              ),
-            ],
-          ),
-          child: CurvedNavigationBar(
-            key: _bottomNavigationKey,
-            items: _buildNavigationItems(),
-            index: _page,
-            height: 60.0,
-            color: const Color.fromARGB(255, 255, 254, 254),
-            buttonBackgroundColor: const Color.fromARGB(255, 247, 117, 117),
-            backgroundColor: Colors.transparent,
-            animationCurve: Curves.easeInOutCubic,
-            animationDuration: const Duration(milliseconds: 400),
-            onTap: _onPageChanged,
-            letIndexChange: (index) => true,
+    return Container(
+      color: Colors.white,
+      child: Scaffold(
+        extendBody: true,
+        body: SafeArea(
+          child: FadeTransition(
+            opacity: _animation,
+            child: Container(color: Colors.white, child: _tabs[_page]),
           ),
         ),
-      ),
-      body: SafeArea(
-        child: FadeTransition(
-          opacity: _animation,
-          child: IndexedStack(index: _page, children: _tabs),
+        // OPTIMIZED: Wrap in RepaintBoundary for better performance
+        bottomNavigationBar: RepaintBoundary(
+          child: Container(
+            decoration: BoxDecoration(
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.1),
+                  spreadRadius: 0,
+                  blurRadius: 10,
+                  offset: const Offset(0, -2),
+                ),
+              ],
+            ),
+            child: CurvedNavigationBar(
+              key: _bottomNavigationKey,
+              items: _buildNavigationItems(),
+              index: _page,
+              height: 55.0,
+              color: const Color.fromARGB(255, 255, 254, 254),
+              buttonBackgroundColor: const Color.fromARGB(255, 247, 117, 117),
+              backgroundColor: Colors.transparent,
+              animationCurve: Curves.easeInOutCubic,
+              animationDuration: const Duration(milliseconds: 400),
+              onTap: _onPageChanged,
+              letIndexChange: (index) => true,
+            ),
+          ),
         ),
       ),
     );

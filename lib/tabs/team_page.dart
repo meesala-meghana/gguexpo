@@ -1,26 +1,5 @@
 import 'package:flutter/material.dart';
 
-void main() {
-  runApp(const MyApp());
-}
-
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Flutter Team Page',
-      theme: ThemeData(
-        primarySwatch: Colors.blue,
-        fontFamily: 'Roboto', // A clean, modern font
-      ),
-      home: const TeamPage(),
-      debugShowCheckedModeBanner: false,
-    );
-  }
-}
-
 class TeamPage extends StatelessWidget {
   const TeamPage({super.key});
 

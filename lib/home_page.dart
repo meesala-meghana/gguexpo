@@ -545,7 +545,7 @@ class _HomePageState extends State<HomePage> {
                     child: Card(
                       elevation: 2,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(15),
+                        borderRadius: BorderRadius.circular(01),
                       ),
                       child: SizedBox(
                         height: 50, // Constrain the height of the marquee

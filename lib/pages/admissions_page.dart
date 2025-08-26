@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:gguexpo/services/user_service.dart';
+import 'package:gguexpo/services/firebase_service.dart';
 
 class AdmissionsPage extends StatefulWidget {
   const AdmissionsPage({super.key});
@@ -72,34 +73,100 @@ class _AdmissionsPageState extends State<AdmissionsPage> {
 
   void _submitForm() async {
     if (_formKey.currentState!.validate()) {
+      setState(() {
+        _isSubmitting = true;
+      });
+
       try {
-        // Save user data to shared preferences
-        await UserService.saveUserData(
-          name: _fullNameController.text,
-          email: _emailController.text,
-          phone: _phoneController.text,
+        // Debug print to check form data
+        print('Submitting form with data:');
+        print('Full Name: ${_fullNameController.text.trim()}');
+        print('Email: ${_emailController.text.trim()}');
+        print('Phone: ${_phoneController.text.trim()}');
+        print('Course: $_selectedCourse');
+        print('Qualification: $_selectedQualification');
+
+        // Validate required fields again
+        if (_selectedCourse == null || _selectedCourse!.isEmpty) {
+          throw Exception('Please select a course');
+        }
+        if (_selectedQualification == null || _selectedQualification!.isEmpty) {
+          throw Exception('Please select your highest qualification');
+        }
+
+        // Save to Firebase
+        await FirebaseService.submitAdmissionForm(
+          fullName: _fullNameController.text.trim(),
+          email: _emailController.text.trim(),
+          phone: _phoneController.text.trim(),
+          address: _addressController.text.trim(),
+          city: _cityController.text.trim(),
+          state: _stateController.text.trim(),
+          dateOfBirth: _dateOfBirthController.text.trim(),
+          course: _selectedCourse!,
+          qualification: _selectedQualification!,
         );
 
-        // Show success message
+        print('Firebase data saved successfully');
+
+        // Save user data to shared preferences
+        await UserService.saveUserData(
+          name: _fullNameController.text.trim(),
+          email: _emailController.text.trim(),
+          phone: _phoneController.text.trim(),
+        );
+
+        print('User data saved to SharedPreferences');
+
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Application submitted successfully!'),
-              backgroundColor: Colors.green,
-            ),
-          );
+          // Show success dialog
+          showSuccessDialog();
+
+          // Clear the form
+          _clearForm();
         }
       } catch (e) {
+        print('Error submitting form: $e');
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Error saving your information. Please try again.'),
+            SnackBar(
+              content: Text('Error submitting form: ${e.toString()}'),
               backgroundColor: Colors.red,
+              duration: const Duration(seconds: 5),
             ),
           );
         }
+      } finally {
+        if (mounted) {
+          setState(() {
+            _isSubmitting = false;
+          });
+        }
       }
+    } else {
+      // Form validation failed
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please fill in all required fields correctly'),
+          backgroundColor: Colors.orange,
+        ),
+      );
     }
+  }
+
+  void _clearForm() {
+    _formKey.currentState?.reset();
+    _fullNameController.clear();
+    _emailController.clear();
+    _phoneController.clear();
+    _addressController.clear();
+    _cityController.clear();
+    _stateController.clear();
+    _dateOfBirthController.clear();
+    setState(() {
+      _selectedCourse = null;
+      _selectedQualification = null;
+    });
   }
 
   void showSuccessDialog() {
@@ -112,9 +179,9 @@ class _AdmissionsPageState extends State<AdmissionsPage> {
             borderRadius: BorderRadius.circular(16),
           ),
           title: const Icon(Icons.check_circle, color: Colors.green, size: 64),
-          content: Column(
+          content: const Column(
             mainAxisSize: MainAxisSize.min,
-            children: const [
+            children: [
               Text(
                 'Thank You!',
                 style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
@@ -218,8 +285,11 @@ class _AdmissionsPageState extends State<AdmissionsPage> {
                   prefixIcon: const Icon(Icons.person_outline),
                 ),
                 validator: (value) {
-                  if (value == null || value.isEmpty) {
+                  if (value == null || value.trim().isEmpty) {
                     return 'Please enter your full name';
+                  }
+                  if (value.trim().length < 2) {
+                    return 'Name must be at least 2 characters long';
                   }
                   return null;
                 },
@@ -238,12 +308,12 @@ class _AdmissionsPageState extends State<AdmissionsPage> {
                   prefixIcon: const Icon(Icons.email_outlined),
                 ),
                 validator: (value) {
-                  if (value == null || value.isEmpty) {
+                  if (value == null || value.trim().isEmpty) {
                     return 'Please enter your email';
                   }
                   if (!RegExp(
                     r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$',
-                  ).hasMatch(value)) {
+                  ).hasMatch(value.trim())) {
                     return 'Please enter a valid email address';
                   }
                   return null;
@@ -263,10 +333,14 @@ class _AdmissionsPageState extends State<AdmissionsPage> {
                   prefixIcon: const Icon(Icons.phone_android_outlined),
                 ),
                 validator: (value) {
-                  if (value == null || value.isEmpty) {
+                  if (value == null || value.trim().isEmpty) {
                     return 'Please enter your phone number';
                   }
-                  if (!RegExp(r'^[0-9]{10}$').hasMatch(value)) {
+                  String cleanPhone = value.trim().replaceAll(
+                    RegExp(r'[^0-9]'),
+                    '',
+                  );
+                  if (cleanPhone.length != 10) {
                     return 'Please enter a valid 10-digit phone number';
                   }
                   return null;
@@ -345,7 +419,7 @@ class _AdmissionsPageState extends State<AdmissionsPage> {
                   suffixIcon: const Icon(Icons.arrow_drop_down),
                 ),
                 validator: (value) {
-                  if (value == null || value.isEmpty) {
+                  if (value == null || value.trim().isEmpty) {
                     return 'Please select your date of birth';
                   }
                   return null;
@@ -365,7 +439,7 @@ class _AdmissionsPageState extends State<AdmissionsPage> {
                   prefixIcon: const Icon(Icons.location_on_outlined),
                 ),
                 validator: (value) {
-                  if (value == null || value.isEmpty) {
+                  if (value == null || value.trim().isEmpty) {
                     return 'Please enter your address';
                   }
                   return null;
@@ -387,7 +461,7 @@ class _AdmissionsPageState extends State<AdmissionsPage> {
                         ),
                       ),
                       validator: (value) {
-                        if (value == null || value.isEmpty) {
+                        if (value == null || value.trim().isEmpty) {
                           return 'Required';
                         }
                         return null;
@@ -406,7 +480,7 @@ class _AdmissionsPageState extends State<AdmissionsPage> {
                         ),
                       ),
                       validator: (value) {
-                        if (value == null || value.isEmpty) {
+                        if (value == null || value.trim().isEmpty) {
                           return 'Required';
                         }
                         return null;

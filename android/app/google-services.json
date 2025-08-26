@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "933825807563",
+    "project_id": "ggudash-39ddc",
+    "storage_bucket": "ggudash-39ddc.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:933825807563:android:22e95747ca6de76a51474e",
+        "android_client_info": {
+          "package_name": "com.example.gguexpo"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAYK0_rbY3wLPGXPAtFb6wYTO_2KXobbLk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:933825807563:android:3523f705d6fe116951474e",
+        "android_client_info": {
+          "package_name": "com.example.gguexpo"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAYK0_rbY3wLPGXPAtFb6wYTO_2KXobbLk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

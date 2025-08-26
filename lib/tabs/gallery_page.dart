@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:photo_view/photo_view.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:gguexpo/pages/menu_page.dart';
+import 'package:flutter/services.dart';
 
 class GalleryPage extends StatefulWidget {
   const GalleryPage({super.key});
@@ -16,6 +17,9 @@ class _GalleryPageState extends State<GalleryPage>
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
   bool _isLoading = false;
+
+  // Track which images are valid
+  Map<String, bool> _imageValidity = {};
 
   final List<String> _tabs = ['Campus', 'Events', 'Sports', 'Transport'];
 
@@ -86,6 +90,9 @@ class _GalleryPageState extends State<GalleryPage>
         });
       }
     });
+
+    // Check asset validity on startup
+    _checkAssetValidity();
   }
 
   @override
@@ -95,18 +102,49 @@ class _GalleryPageState extends State<GalleryPage>
     super.dispose();
   }
 
+  // Check if assets exist
+  Future<void> _checkAssetValidity() async {
+    for (String category in _galleryData.keys) {
+      for (String imagePath in _galleryData[category]!) {
+        try {
+          await rootBundle.load(imagePath);
+          _imageValidity[imagePath] = true;
+        } catch (e) {
+          _imageValidity[imagePath] = false;
+          print('Asset not found: $imagePath'); // Debug print
+        }
+      }
+    }
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
   List<String> get _filteredImages {
     final currentTab = _tabs[_tabController.index];
     final images = _galleryData[currentTab] ?? [];
 
-    if (_searchQuery.isEmpty) return images;
+    // Filter out invalid images
+    final validImages = images
+        .where((image) => _imageValidity[image] == true)
+        .toList();
 
-    return images.where((image) {
-      return image.toLowerCase().contains(_searchQuery.toLowerCase());
+    if (_searchQuery.isEmpty) return validImages;
+
+    return validImages.where((image) {
+      // Search in filename
+      final filename = image.split('/').last.toLowerCase();
+      return filename.contains(_searchQuery.toLowerCase());
     }).toList();
   }
 
   void _showFullScreenImage(String imagePath, String tag) {
+    // Double check if image is valid before showing
+    if (_imageValidity[imagePath] != true) {
+      _showErrorSnackBar('Image not available');
+      return;
+    }
+
     Navigator.push(
       context,
       PageRouteBuilder(
@@ -116,6 +154,10 @@ class _GalleryPageState extends State<GalleryPage>
           appBar: AppBar(
             backgroundColor: Colors.transparent,
             elevation: 0,
+            leading: IconButton(
+              icon: const Icon(Icons.arrow_back, color: Colors.white),
+              onPressed: () => Navigator.pop(context),
+            ),
             actions: [
               IconButton(
                 icon: const Icon(Icons.close, color: Colors.white),
@@ -130,8 +172,34 @@ class _GalleryPageState extends State<GalleryPage>
               minScale: PhotoViewComputedScale.contained,
               maxScale: PhotoViewComputedScale.covered * 2,
               enableRotation: true,
-              loadingBuilder: (context, event) =>
-                  const Center(child: CircularProgressIndicator()),
+              loadingBuilder: (context, event) => Container(
+                color: Colors.black87,
+                child: const Center(
+                  child: CircularProgressIndicator(color: Colors.white),
+                ),
+              ),
+              errorBuilder: (context, error, stackTrace) {
+                return Container(
+                  color: Colors.black87,
+                  child: const Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.broken_image,
+                          size: 64,
+                          color: Colors.white54,
+                        ),
+                        SizedBox(height: 10),
+                        Text(
+                          'Failed to load image',
+                          style: TextStyle(color: Colors.white54),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
             ),
           ),
         ),
@@ -142,14 +210,110 @@ class _GalleryPageState extends State<GalleryPage>
     );
   }
 
+  void _showErrorSnackBar(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        duration: const Duration(seconds: 2),
+        backgroundColor: Colors.red,
+      ),
+    );
+  }
+
   Future<void> _onRefresh() async {
     setState(() {
       _isLoading = true;
     });
-    await Future.delayed(const Duration(seconds: 1)); // Simulate refresh
+
+    // Re-check asset validity
+    await _checkAssetValidity();
+
     setState(() {
       _isLoading = false;
     });
+  }
+
+  Widget _buildImageCard(String imagePath, String tag, int index) {
+    return GestureDetector(
+      onTap: () => _showFullScreenImage(imagePath, tag),
+      child: Hero(
+        tag: tag,
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.15),
+                blurRadius: 8,
+                offset: const Offset(0, 4),
+                spreadRadius: 0,
+              ),
+              BoxShadow(
+                color: Colors.black.withOpacity(0.05),
+                blurRadius: 3,
+                offset: const Offset(0, 1),
+                spreadRadius: 0,
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: _imageValidity[imagePath] == true
+                ? Image.asset(
+                    imagePath,
+                    fit: BoxFit.cover,
+                    width: double.infinity,
+                    height: double.infinity,
+                    frameBuilder:
+                        (context, child, frame, wasSynchronouslyLoaded) {
+                          if (frame == null) {
+                            return Container(
+                              decoration: BoxDecoration(
+                                color: Colors.grey[200],
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: const Center(
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              ),
+                            );
+                          }
+                          return child;
+                        },
+                    errorBuilder: (context, error, stackTrace) {
+                      // Mark as invalid if error occurs
+                      _imageValidity[imagePath] = false;
+                      return _buildErrorPlaceholder();
+                    },
+                  )
+                : _buildErrorPlaceholder(),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildErrorPlaceholder() {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.grey[200],
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.broken_image, size: 30, color: Colors.grey[500]),
+            const SizedBox(height: 4),
+            Text(
+              'No Image',
+              style: TextStyle(color: Colors.grey[600], fontSize: 10),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -196,6 +360,12 @@ class _GalleryPageState extends State<GalleryPage>
               width: 30,
               height: 30,
               color: const Color.fromARGB(255, 0, 0, 0),
+              errorBuilder: (context, error, stackTrace) {
+                return const Icon(
+                  Icons.menu,
+                  color: Color.fromARGB(255, 0, 0, 0),
+                );
+              },
             ),
             onPressed: () {
               Navigator.push(
@@ -267,107 +437,45 @@ class _GalleryPageState extends State<GalleryPage>
                           ),
                           const SizedBox(height: 10),
                           Text(
-                            'No images found',
+                            _searchQuery.isNotEmpty
+                                ? 'No images found for "$_searchQuery"'
+                                : 'No images available',
                             style: GoogleFonts.poppins(
                               color: Colors.grey[600],
                               fontSize: 16,
                             ),
+                            textAlign: TextAlign.center,
                           ),
                         ],
                       ),
                     )
-                  : GridView.builder(
-                      padding: const EdgeInsets.all(12),
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount:
-                            3, // CHANGED: 3 columns instead of 2 for smaller cards
-                        crossAxisSpacing: 10,
-                        mainAxisSpacing: 10,
-                        childAspectRatio:
-                            1.0, // CHANGED: Square aspect ratio for compact cards
-                      ),
-                      itemCount: _filteredImages.length,
-                      itemBuilder: (context, index) {
-                        final imagePath = _filteredImages[index];
-                        final tag =
-                            'image_${_tabs[_tabController.index]}_$index';
+                  : LayoutBuilder(
+                      builder: (context, constraints) {
+                        // Responsive grid based on screen width
+                        int crossAxisCount = 2;
+                        if (constraints.maxWidth > 600) {
+                          crossAxisCount = 3;
+                        } else if (constraints.maxWidth > 400) {
+                          crossAxisCount = 2;
+                        }
 
-                        return GestureDetector(
-                          onTap: () => _showFullScreenImage(imagePath, tag),
-                          child: Hero(
-                            tag: tag,
-                            child: Container(
-                              // ADDED: Container with shadow decoration
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(12),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withOpacity(0.15),
-                                    blurRadius: 8,
-                                    offset: const Offset(0, 4),
-                                    spreadRadius: 0,
-                                  ),
-                                  BoxShadow(
-                                    color: Colors.black.withOpacity(0.05),
-                                    blurRadius: 3,
-                                    offset: const Offset(0, 1),
-                                    spreadRadius: 0,
-                                  ),
-                                ],
+                        return GridView.builder(
+                          padding: const EdgeInsets.all(12),
+                          gridDelegate:
+                              SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: crossAxisCount,
+                                crossAxisSpacing: 10,
+                                mainAxisSpacing: 10,
+                                childAspectRatio: 1.0,
                               ),
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(12),
-                                child: Image.asset(
-                                  imagePath,
-                                  fit: BoxFit
-                                      .cover, // ENSURES: Full image coverage in card
-                                  width: double.infinity,
-                                  height: double.infinity,
-                                  // OPTIMIZED: Cache for better performance
-                                  cacheWidth: 200,
-                                  cacheHeight: 200,
-                                  frameBuilder:
-                                      (
-                                        context,
-                                        child,
-                                        frame,
-                                        wasSynchronouslyLoaded,
-                                      ) {
-                                        if (frame == null) {
-                                          return Container(
-                                            decoration: BoxDecoration(
-                                              color: Colors.grey[200],
-                                              borderRadius:
-                                                  BorderRadius.circular(12),
-                                            ),
-                                            child: const Center(
-                                              child: CircularProgressIndicator(
-                                                strokeWidth: 2,
-                                              ),
-                                            ),
-                                          );
-                                        }
-                                        return child;
-                                      },
-                                  errorBuilder: (context, error, stackTrace) {
-                                    return Container(
-                                      decoration: BoxDecoration(
-                                        color: Colors.grey[200],
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
-                                      child: Center(
-                                        child: Icon(
-                                          Icons.broken_image,
-                                          size: 30,
-                                          color: Colors.grey[500],
-                                        ),
-                                      ),
-                                    );
-                                  },
-                                ),
-                              ),
-                            ),
-                          ),
+                          itemCount: _filteredImages.length,
+                          itemBuilder: (context, index) {
+                            final imagePath = _filteredImages[index];
+                            final tag =
+                                'image_${_tabs[_tabController.index]}_$index';
+
+                            return _buildImageCard(imagePath, tag, index);
+                          },
                         );
                       },
                     ),

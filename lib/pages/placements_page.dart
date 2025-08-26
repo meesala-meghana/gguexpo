@@ -29,13 +29,13 @@ class _PlacementsPageState extends State<PlacementsPage> {
       'name': 'TCS',
       'image': 'assets/image/tcs3.jpg',
       'website': 'https://www.tcs.com/',
-      'package': 'TCS iON, CodeVita',
+      'package': 'Up to 7 LPA',
     },
     {
       'name': 'Wipro',
       'image': 'assets/image/Wipro.jpg',
       'website': 'https://www.wipro.com/',
-      'package': 'Elite NTH, TalentNext',
+      'package': 'Up to 6.5 LPA',
     },
     {
       'name': 'Tech Mahindra',
@@ -179,9 +179,12 @@ class _PlacementsPageState extends State<PlacementsPage> {
               width: 80,
               height: 80,
               decoration: BoxDecoration(
-                color: Colors.grey[100],
+                color: const Color.fromARGB(255, 255, 254, 254),
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.grey[300]!, width: 1),
+                border: Border.all(
+                  color: const Color.fromARGB(255, 255, 255, 255),
+                  width: 1,
+                ),
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(8),
@@ -190,11 +193,11 @@ class _PlacementsPageState extends State<PlacementsPage> {
                   fit: BoxFit.contain,
                   errorBuilder: (context, error, stackTrace) {
                     return Container(
-                      color: Colors.grey[200],
+                      color: const Color.fromARGB(255, 255, 255, 255),
                       child: Icon(
                         Icons.school,
                         size: 40,
-                        color: Colors.grey[400],
+                        color: const Color.fromARGB(255, 255, 255, 255),
                       ),
                     );
                   },
@@ -296,9 +299,12 @@ class _PlacementsPageState extends State<PlacementsPage> {
               width: 80,
               height: 80,
               decoration: BoxDecoration(
-                color: Colors.grey[100],
+                color: const Color.fromARGB(255, 255, 255, 255),
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.grey[300]!, width: 1),
+                border: Border.all(
+                  color: const Color.fromARGB(255, 255, 255, 255),
+                  width: 1,
+                ),
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(8),
@@ -307,7 +313,7 @@ class _PlacementsPageState extends State<PlacementsPage> {
                   fit: BoxFit.contain,
                   errorBuilder: (context, error, stackTrace) {
                     return Container(
-                      color: Colors.grey[200],
+                      color: const Color.fromARGB(255, 255, 255, 255),
                       child: Icon(
                         Icons.business,
                         size: 40,
@@ -339,7 +345,7 @@ class _PlacementsPageState extends State<PlacementsPage> {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.green[50],
+                      color: const Color.fromARGB(255, 255, 255, 255),
                       borderRadius: BorderRadius.circular(4),
                       border: Border.all(color: Colors.green[200]!, width: 1),
                     ),
